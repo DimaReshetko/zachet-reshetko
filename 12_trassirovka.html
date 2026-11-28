@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>12. Сквозная трассировка</title>
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav>
+    <a href="index.html">Главная</a> / Глава 12
+</nav>
+
+<h1>12. Сквозная трассировка</h1>
+
+<h2>1. Назначение трассировки</h2>
+
+<p>Таблица трассировки системы «ВахтаКонтроль»
+обеспечивает связь между пользовательскими
+историями, бизнес-правилами, моделью данных,
+операциями API, тест-кейсами и показателями
+эксплуатации.</p>
+
+<p>Трассировка позволяет проверять полноту
+реализации требований и определять,
+какие компоненты системы необходимо изменить
+при изменении требований заказчика.</p>
+
+<h2>2. Сводная таблица трассировки</h2>
+
+<table>
+    <tr>
+        <th>US</th>
+        <th>Правило ТЗ</th>
+        <th>Сущности</th>
+        <th>Операция API</th>
+        <th>Тест-кейсы</th>
+        <th>NFR / метрика</th>
+    </tr>
+
+    <tr>
+        <td>
+            <a href="02_trebovaniya.html">US-01</a><br>
+            Назначение на вахты и смены
+        </td>
+        <td>
+            <a href="05_tz.html">BR-01</a>
+        </td>
+        <td>
+            Employee, Rotation, Shift
+        </td>
+        <td>
+            API-01<br>
+            POST /api/schedule
+        </td>
+        <td>
+            TC-02, TC-03, TC-04, TC-11
+        </td>
+        <td>
+            NFR-02 / M-02<br>
+            NFR-04 / M-04
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <a href="02_trebovaniya.html">US-02</a><br>
+            Учёт рейсов и отмен
+        </td>
+        <td>
+            Отдельное правило отсутствует.
+            Фрагмент ТЗ посвящён выдаче допуска.
+        </td>
+        <td>
+            Flight, Rotation, Shift
+        </td>
+        <td>
+            API-02<br>
+            PUT /api/flights/{flight_id}
+        </td>
+        <td>
+            TC-12, TC-21
+        </td>
+        <td>
+            NFR-02 / M-02<br>
+            NFR-03 / M-03<br>
+            M-08
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <a href="02_trebovaniya.html">US-03</a><br>
+            Учёт медосмотров
+        </td>
+        <td>
+            BR-02
+        </td>
+        <td>
+            Employee, MedicalExam
+        </td>
+        <td>
+            API-03<br>
+            POST /api/employees/{employee_id}/records
+        </td>
+        <td>
+            TC-05, TC-06, TC-13, TC-19
+        </td>
+        <td>
+            NFR-04 / M-04<br>
+            M-06
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <a href="02_trebovaniya.html">US-04</a><br>
+            Учёт квалификации
+        </td>
+        <td>
+            BR-03
+        </td>
+        <td>
+            Employee, Qualification
+        </td>
+        <td>
+            API-03<br>
+            POST /api/employees/{employee_id}/records
+        </td>
+        <td>
+            TC-07, TC-14, TC-20
+        </td>
+        <td>
+            NFR-04 / M-04<br>
+            M-06
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <a href="02_trebovaniya.html">US-05</a><br>
+            Выдача допуска
+        </td>
+        <td>
+            BR-01, BR-02, BR-03,
+            BR-04, BR-05, BR-06
+        </td>
+        <td>
+            Employee, Rotation, Shift,
+            MedicalExam, Qualification,
+            Permit, SyncEvent
+        </td>
+        <td>
+            API-04<br>
+            POST /api/permits
+        </td>
+        <td>
+            TC-01 — TC-10,
+            TC-18, TC-19, TC-20,
+            NT-01, NT-04
+        </td>
+        <td>
+            NFR-01 / M-01<br>
+            NFR-02 / M-02<br>
+            NFR-04 / M-04<br>
+            M-06
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <a href="02_trebovaniya.html">US-06</a><br>
+            Личный график и допуски
+        </td>
+        <td>
+            BR-07
+        </td>
+        <td>
+            Employee, Rotation, Shift,
+            Flight, Permit
+        </td>
+        <td>
+            API-05<br>
+            GET /api/employee-data
+        </td>
+        <td>
+            TC-15, NT-04
+        </td>
+        <td>
+            NFR-02 / M-02<br>
+            NFR-04 / M-04
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <a href="02_trebovaniya.html">US-07</a><br>
+            Журнал допусков
+        </td>
+        <td>
+            BR-05
+        </td>
+        <td>
+            Employee, Permit
+        </td>
+        <td>
+            API-05<br>
+            GET /api/employee-data
+        </td>
+        <td>
+            TC-01, TC-10, TC-16, NT-04
+        </td>
+        <td>
+            NFR-04 / M-04<br>
+            NFR-05 / M-05<br>
+            M-06
+        </td>
+    </tr>
+
+    <tr>
+        <td>
+            <a href="02_trebovaniya.html">US-08</a><br>
+            Синхронизация изменений
+        </td>
+        <td>
+            BR-06
+        </td>
+        <td>
+            SyncEvent и семь предметных
+            сущностей
+        </td>
+        <td>
+            API-06<br>
+            POST /api/sync
+        </td>
+        <td>
+            TC-09, TC-10, TC-17,
+            NT-03, NT-05
+        </td>
+        <td>
+            NFR-03 / M-03<br>
+            NFR-05 / M-05<br>
+            M-07, M-09
+        </td>
+    </tr>
+</table>
+
+<p>Для US-02 отдельное бизнес-правило в главе 05
+не определено, поскольку фрагмент технического
+задания описывает выдачу допуска к опасным работам.
+Требования к учёту рейсов представлены
+в главах 02, 04, 06 и 08.</p>
+
+<p>Для US-08 правило BR-06 описывает использование
+достоверных локальных данных при отсутствии связи.
+Механизм передачи событий и исключения дубликатов
+дополнительно описан в главах 06, 07 и 08.</p>
+
+<p>Названия историй в таблице являются краткими
+названиями функций из главы 03.
+Полные формулировки и критерии приёмки
+приведены в главе 02.</p>
+
+<h2>3. Трассировка нефункциональных требований</h2>
+
+<table>
+    <tr>
+        <th>Требование</th>
+        <th>Целевое значение</th>
+        <th>Тест</th>
+        <th>Метрика</th>
+    </tr>
+    <tr>
+        <td>NFR-01</td>
+        <td>Время проверки допуска не более
+        2 секунд при 50 одновременных пользователях.</td>
+        <td>NT-01</td>
+        <td>M-01</td>
+    </tr>
+    <tr>
+        <td>NFR-02</td>
+        <td>Доступность локальной системы 99,9% в месяц.</td>
+        <td>NT-02</td>
+        <td>M-02</td>
+    </tr>
+    <tr>
+        <td>NFR-03</td>
+        <td>Сокращение объёма переданных данных
+        не менее чем на 50% относительно передачи
+        полных наборов данных.</td>
+        <td>NT-03</td>
+        <td>M-03</td>
+    </tr>
+    <tr>
+        <td>NFR-04</td>
+        <td>100% попыток доступа к защищённым операциям
+        проверяются по роли пользователя.</td>
+        <td>NT-04</td>
+        <td>M-04</td>
+    </tr>
+    <tr>
+        <td>NFR-05</td>
+        <td>RPO не более 15 минут,
+        RTO не более 60 минут.</td>
+        <td>NT-05</td>
+        <td>M-05</td>
+    </tr>
+</table>
+
+<h2>4. Пример сквозной связи: US-05</h2>
+
+<pre class="mermaid">
+graph TD
+    A["US-05 Выдача допуска"]
+    A --> B["BR-01, BR-02, BR-03, BR-04, BR-05, BR-06"]
+    B --> C["Shift, MedicalExam, Qualification, Employee, Rotation"]
+    C --> D["API-04 POST /api/permits"]
+    D --> E["Permit и SyncEvent"]
+    E --> F["TC-01 - TC-10, TC-18 - TC-20"]
+    F --> G["NFR-01, NFR-02, NFR-04"]
+    G --> H["M-01, M-02, M-04, M-06"]
+</pre>
+
+<p>Специалист по охране труда инициирует
+выдачу допуска. Система проверяет назначение
+на текущую смену, медицинский осмотр,
+квалификацию и права пользователя.</p>
+
+<p>Запрос обрабатывается операцией API-04.
+Результат сохраняется в Permit,
+а изменение регистрируется в SyncEvent.</p>
+
+<p>Корректность работы проверяется тест-кейсами
+TC-01 — TC-10, TC-18, TC-19 и TC-20.
+При эксплуатации контролируются время проверки,
+доступность системы, права доступа и отсутствие
+ошибочно выданных допусков.</p>
+
+<h2>5. Связь с этапами жизненного цикла</h2>
+
+<table>
+    <tr>
+        <th>Этап</th>
+        <th>Результат</th>
+        <th>Глава</th>
+    </tr>
+    <tr>
+        <td>Старт проекта</td>
+        <td>Цели, критерии успеха и риски</td>
+        <td><a href="01_start.html">01</a></td>
+    </tr>
+    <tr>
+        <td>Требования</td>
+        <td>US-01 — US-08, NFR-01 — NFR-05</td>
+        <td><a href="02_trebovaniya.html">02</a></td>
+    </tr>
+    <tr>
+        <td>Декомпозиция</td>
+        <td>Функциональные модули и состав MVP</td>
+        <td><a href="03_dekompoziciya.html">03</a></td>
+    </tr>
+    <tr>
+        <td>Процесс</td>
+        <td>AS IS, TO BE, обработка исключений</td>
+        <td><a href="04_process.html">04</a></td>
+    </tr>
+    <tr>
+        <td>Техническое задание</td>
+        <td>BR-01 — BR-07, ERR-01 — ERR-06</td>
+        <td><a href="05_tz.html">05</a></td>
+    </tr>
+    <tr>
+        <td>Данные</td>
+        <td>ER-модель из восьми сущностей</td>
+        <td><a href="06_dannye.html">06</a></td>
+    </tr>
+    <tr>
+        <td>Архитектура</td>
+        <td>Локальный и центральный серверы,
+        модуль синхронизации</td>
+        <td><a href="07_arhitektura.html">07</a></td>
+    </tr>
+    <tr>
+        <td>Интеграции</td>
+        <td>API-01 — API-06, погодный сервис</td>
+        <td><a href="08_integracii.html">08</a></td>
+    </tr>
+    <tr>
+        <td>Тестирование</td>
+        <td>TC-01 — TC-21, NT-01 — NT-05</td>
+        <td><a href="09_testy.html">09</a></td>
+    </tr>
+    <tr>
+        <td>Запуск</td>
+        <td>Пилотное внедрение, ОПЭ,
+        go/no-go, план отката</td>
+        <td><a href="10_zapusk.html">10</a></td>
+    </tr>
+    <tr>
+        <td>Эксплуатация</td>
+        <td>SLA, OLA, UC, M-01 — M-09</td>
+        <td><a href="11_ekspluataciya.html">11</a></td>
+    </tr>
+</table>
+
+<h2>6. Проверка полноты трассировки</h2>
+
+<table>
+    <tr>
+        <th>Показатель</th>
+        <th>Значение</th>
+    </tr>
+    <tr>
+        <td>Пользовательские истории</td>
+        <td>8 из 8</td>
+    </tr>
+    <tr>
+        <td>Истории, связанные с операциями API</td>
+        <td>8 из 8</td>
+    </tr>
+    <tr>
+        <td>Истории, связанные с тест-кейсами</td>
+        <td>8 из 8</td>
+    </tr>
+    <tr>
+        <td>Истории, связанные с метриками</td>
+        <td>8 из 8</td>
+    </tr>
+    <tr>
+        <td>Нефункциональные требования,
+        связанные с тестами и метриками</td>
+        <td>5 из 5</td>
+    </tr>
+    <tr>
+        <td>Истории без отдельного правила ТЗ</td>
+        <td>1 (US-02), причина указана</td>
+    </tr>
+</table>
+
+<p>Таблица отражает полноту проектной документации.
+Фактическое выполнение требований подтверждается
+после реализации и тестирования системы.</p>
+
+<footer>
+    <a href="11_ekspluataciya.html">Предыдущая глава</a> |
+    <a href="index.html">На главную</a>
+</footer>
+
+<script type="module">
+    import mermaid from
+    'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+
+    mermaid.initialize({
+        startOnLoad: true,
+        theme: 'neutral'
+    });
+</script>
+
+</body>
+</html>
