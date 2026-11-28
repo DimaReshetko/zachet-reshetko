@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>06. Данные</title>
+    <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav>
+    <a href="index.html">Главная</a> / Глава 06
+</nav>
+
+<h1>06. Модель данных</h1>
+
+<h2>1. Общие принципы хранения</h2>
+
+<p>Для хранения структурированных данных системы
+«ВахтаКонтроль» используется реляционная база
+данных PostgreSQL.</p>
+
+<p>На месторождении размещается локальная база данных.
+Центральная база получает изменения через спутниковую
+связь. Для идентификации записей используются UUID,
+что позволяет создавать записи независимо от связи
+с центральным сервером.</p>
+
+<h2>2. Сущности базы данных</h2>
+
+<table>
+    <tr>
+        <th>Сущность</th>
+        <th>Назначение</th>
+        <th>Поля</th>
+        <th>Истории</th>
+    </tr>
+    <tr>
+        <td>Employee</td>
+        <td>Сотрудники</td>
+        <td>
+            employee_id (PK, UUID)<br>
+            full_name (строка)<br>
+            role (строка)<br>
+            position (строка)
+        </td>
+        <td>US-01, US-06</td>
+    </tr>
+    <tr>
+        <td>Rotation</td>
+        <td>Вахты</td>
+        <td>
+            rotation_id (PK, UUID)<br>
+            employee_id (FK)<br>
+            flight_id (FK, допускает NULL)<br>
+            start_date (дата)<br>
+            end_date (дата)<br>
+            status (строка)
+        </td>
+        <td>US-01, US-02, US-06</td>
+    </tr>
+    <tr>
+        <td>Shift</td>
+        <td>Назначения на смены</td>
+        <td>
+            shift_id (PK, UUID)<br>
+            rotation_id (FK)<br>
+            start_at (дата и время)<br>
+            end_at (дата и время)<br>
+            status (строка)
+        </td>
+        <td>US-01, US-05, US-06</td>
+    </tr>
+    <tr>
+        <td>Flight</td>
+        <td>Вертолётные рейсы</td>
+        <td>
+            flight_id (PK, UUID)<br>
+            departure_at (дата и время)<br>
+            departure_place (строка)<br>
+            destination (строка)<br>
+            status (строка)<br>
+            cancellation_reason (строка)
+        </td>
+        <td>US-02, US-06</td>
+    </tr>
+    <tr>
+        <td>MedicalExam</td>
+        <td>Медицинские осмотры</td>
+        <td>
+            exam_id (PK, UUID)<br>
+            employee_id (FK)<br>
+            medic_id (FK)<br>
+            examined_at (дата и время)<br>
+            valid_until (дата и время)<br>
+            result (строка)
+        </td>
+        <td>US-03, US-05</td>
+    </tr>
+    <tr>
+        <td>Qualification</td>
+        <td>Квалификация сотрудников</td>
+        <td>
+            qualification_id (PK, UUID)<br>
+            employee_id (FK)<br>
+            work_type (строка, до 100 символов)<br>
+            issued_at (дата и время)<br>
+            valid_until (дата и время)<br>
+            status (строка)
+        </td>
+        <td>US-04, US-05</td>
+    </tr>
+    <tr>
+        <td>Permit</td>
+        <td>Результаты проверки и выдачи допусков</td>
+        <td>
+            permit_id (PK, UUID)<br>
+            employee_id (FK)<br>
+            shift_id (FK)<br>
+            issuer_id (FK)<br>
+            work_type (строка, до 100 символов)<br>
+            checked_at (дата и время)<br>
+            status (APPROVED / REJECTED)<br>
+            reason (строка, до 500 символов)
+        </td>
+        <td>US-05, US-06, US-07</td>
+    </tr>
+    <tr>
+        <td>SyncEvent</td>
+        <td>Очередь синхронизации изменений</td>
+        <td>
+            event_id (PK, UUID)<br>
+            entity_name (строка)<br>
+            entity_id (UUID)<br>
+            operation (строка)<br>
+            payload (JSONB)<br>
+            created_at (дата и время)<br>
+            status (строка)<br>
+            retry_count (целое число)
+        </td>
+        <td>US-08</td>
+    </tr>
+</table>
+
+<p>PK — первичный ключ, однозначно идентифицирующий
+запись. FK — внешний ключ, обеспечивающий связь
+с записью другой таблицы.</p>
+
+<h2>3. ER-модель</h2>
+
+<pre class="mermaid">
+erDiagram
+    Employee ||--o{ Rotation : "назначается"
+    Rotation ||--o{ Shift : "содержит"
+    Flight o|--o{ Rotation : "перевозит"
+    Employee ||--o{ MedicalExam : "проходит"
+    Employee ||--o{ MedicalExam : "регистрирует медик"
+    Employee ||--o{ Qualification : "имеет"
+    Employee ||--o{ Permit : "получает"
+    Employee ||--o{ Permit : "выдает специалист"
+    Shift ||--o{ Permit : "определяет смену"
+
+    Employee {
+        uuid employee_id PK
+        string full_name
+        string role
+        string position
+    }
+
+    Rotation {
+        uuid rotation_id PK
+        uuid employee_id FK
+        uuid flight_id FK
+        date start_date
+        date end_date
+        string status
+    }
+
+    Shift {
+        uuid shift_id PK
+        uuid rotation_id FK
+        datetime start_at
+        datetime end_at
+        string status
+    }
+
+    Flight {
+        uuid flight_id PK
+        datetime departure_at
+        string departure_place
+        string destination
+        string status
+        string cancellation_reason
+    }
+
+    MedicalExam {
+        uuid exam_id PK
+        uuid employee_id FK
+        uuid medic_id FK
+        datetime examined_at
+        datetime valid_until
+        string result
+    }
+
+    Qualification {
+        uuid qualification_id PK
+        uuid employee_id FK
+        string work_type
+        datetime issued_at
+        datetime valid_until
+        string status
+    }
+
+    Permit {
+        uuid permit_id PK
+        uuid employee_id FK
+        uuid shift_id FK
+        uuid issuer_id FK
+        string work_type
+        datetime checked_at
+        string status
+        string reason
+    }
+
+    SyncEvent {
+        uuid event_id PK
+        string entity_name
+        uuid entity_id
+        string operation
+        jsonb payload
+        datetime created_at
+        string status
+        int retry_count
+    }
+</pre>
+
+<p>SyncEvent связан с изменяемыми сущностями логически
+через entity_name и entity_id. Обычный внешний ключ
+не используется, поскольку событие может относиться
+к любой из семи предметных сущностей.</p>
+
+<h2>4. Связи между сущностями</h2>
+
+<table>
+    <tr>
+        <th>Связь</th>
+        <th>Тип</th>
+        <th>Описание</th>
+    </tr>
+    <tr>
+        <td>Employee — Rotation</td>
+        <td>1:N</td>
+        <td>Сотрудник может иметь несколько вахт.</td>
+    </tr>
+    <tr>
+        <td>Rotation — Shift</td>
+        <td>1:N</td>
+        <td>Одна вахта содержит несколько смен.</td>
+    </tr>
+    <tr>
+        <td>Flight — Rotation</td>
+        <td>1:N</td>
+        <td>Один рейс может перевозить нескольких
+        сотрудников. Вахта может существовать
+        без назначенного рейса.</td>
+    </tr>
+    <tr>
+        <td>Employee — MedicalExam</td>
+        <td>1:N</td>
+        <td>Сотрудник проходит несколько медосмотров.
+        medic_id указывает на медика.</td>
+    </tr>
+    <tr>
+        <td>Employee — Qualification</td>
+        <td>1:N</td>
+        <td>Сотрудник может иметь несколько квалификаций.</td>
+    </tr>
+    <tr>
+        <td>Employee — Permit</td>
+        <td>1:N</td>
+        <td>Сотрудник может иметь несколько записей
+        о проверке допуска.</td>
+    </tr>
+    <tr>
+        <td>Shift — Permit</td>
+        <td>1:N</td>
+        <td>В течение смены могут оформляться
+        допуски на разные виды работ.</td>
+    </tr>
+    <tr>
+        <td>Employee — Permit (issuer_id)</td>
+        <td>1:N</td>
+        <td>Специалист по охране труда может
+        оформлять несколько допусков.</td>
+    </tr>
+</table>
+
+<h2>5. Ограничения целостности</h2>
+
+<table>
+    <tr>
+        <th>Правило</th>
+        <th>Реализация в модели данных</th>
+    </tr>
+    <tr>
+        <td>BR-01</td>
+        <td>Shift связан с Rotation и Employee.
+        Проверяется принадлежность смены сотруднику,
+        её статус и интервал start_at — end_at.
+        Пересечение смен сотрудника запрещено.</td>
+    </tr>
+    <tr>
+        <td>BR-02</td>
+        <td>MedicalExam.result = FIT.
+        examined_at не позднее checked_at,
+        checked_at строго меньше valid_until.</td>
+    </tr>
+    <tr>
+        <td>BR-03</td>
+        <td>Qualification.work_type соответствует
+        Permit.work_type, статус ACTIVE.
+        issued_at не позднее checked_at,
+        checked_at строго меньше valid_until.</td>
+    </tr>
+    <tr>
+        <td>BR-04</td>
+        <td>Permit.issuer_id ссылается на Employee
+        с ролью специалиста по охране труда.
+        Условия проверяются повторно при подтверждении.</td>
+    </tr>
+    <tr>
+        <td>BR-05</td>
+        <td>Результаты проверки сохраняются в Permit.
+        При статусе REJECTED поле reason обязательно.</td>
+    </tr>
+    <tr>
+        <td>BR-06</td>
+        <td>При отсутствии достоверных локальных
+        данных создаётся запись REJECTED,
+        допуск не выдаётся.</td>
+    </tr>
+    <tr>
+        <td>BR-07</td>
+        <td>При просмотре допусков сотрудником
+        выполняется фильтрация по employee_id
+        авторизованного пользователя.</td>
+    </tr>
+</table>
+
+<p>Permit хранит исторический результат проверки.
+Действительность выданного допуска определяется
+повторной проверкой текущей смены, медосмотра
+и квалификации по правилам главы 05.</p>
+
+<h2>6. Данные вне реляционной базы</h2>
+
+<table>
+    <tr>
+        <th>Данные</th>
+        <th>Место хранения</th>
+        <th>Причина</th>
+    </tr>
+    <tr>
+        <td>Скан-копии документов о квалификации</td>
+        <td>Защищённое файловое хранилище</td>
+        <td>Документы имеют большой объём.
+        Хранятся отдельно, с привязкой
+        к qualification_id.</td>
+    </tr>
+    <tr>
+        <td>Технические журналы и журналы доступа</td>
+        <td>Хранилище журналов</td>
+        <td>Большое количество последовательных
+        событий, поиск ошибок и аудит действий.</td>
+    </tr>
+    <tr>
+        <td>Резервные копии</td>
+        <td>Отдельное защищённое хранилище</td>
+        <td>Восстановление при повреждении
+        основной базы данных.</td>
+    </tr>
+    <tr>
+        <td>Последние погодные сведения</td>
+        <td>Локальный файловый кеш</td>
+        <td>Сокращение числа обращений
+        к внешнему погодному сервису.</td>
+    </tr>
+</table>
+
+<h2>7. Персональные данные</h2>
+
+<p>Персональные данные сотрудников хранятся
+в защищённых базах данных локального сервера
+месторождения и центрального сервера предприятия
+на территории РФ.</p>
+
+<ul>
+    <li>Employee содержит ФИО, должность и роль.</li>
+    <li>MedicalExam содержит только результат
+    пригодности и срок действия медосмотра.
+    Медицинские диагнозы не хранятся.</li>
+    <li>Доступ предоставляется согласно роли пользователя.</li>
+    <li>Передача данных выполняется по зашифрованному каналу.</li>
+    <li>Резервные копии и файловое хранилище защищены.</li>
+    <li>Действия с персональными данными журналируются.</li>
+</ul>
+
+<p>Публичный сайт GitHub Pages содержит только
+проектную документацию. Реальные персональные
+данные сотрудников на нём не размещаются.</p>
+
+<h2>8. Синхронизация и резервное копирование</h2>
+
+<p>При изменении предметных данных в той же
+транзакции создаётся запись SyncEvent.
+Изменения передаются пакетами после появления
+спутниковой связи.</p>
+
+<p>Уникальный event_id используется для защиты
+от повторного применения одного события.
+Неподтверждённые события сохраняются в очереди.</p>
+
+<p>Согласно NFR-05, целевая потеря данных при отказе
+(RPO) составляет не более 15 минут,
+а время восстановления (RTO) — не более 60 минут.</p>
+
+<p>Для этого предусматриваются локальное защищённое
+резервное копирование и архивирование журнала
+транзакций с интервалом не более 15 минут.
+Восстановление не должно зависеть от наличия
+спутниковой связи.</p>
+
+<footer>
+    <a href="05_tz.html">Предыдущая глава</a> |
+    <a href="index.html">На главную</a> |
+    <a href="07_arhitektura.html">Следующая глава</a>
+</footer>
+
+<script type="module">
+    import mermaid from
+    'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+
+    mermaid.initialize({
+        startOnLoad: true,
+        theme: 'neutral'
+    });
+</script>
+
+</body>
+</html>
